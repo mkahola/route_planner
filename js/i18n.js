@@ -1,141 +1,19 @@
-// js/i18n.js
-// Lokalisointimoduuli: sanakirja + t()-käännösfunktio + aktiivisen kielen tila.
-// Tila pidetään tässä moduulissa (ei window-objektissa) ja tuodaan (import)
-// vain niihin tiedostoihin jotka sitä tarvitsevat (app.js, map.js).
-
 const dictionaries = {
   fi: {
-    appTitle: "Reittisuunnittelu",
-    sidebarTitle: "Reitin suunnittelu",
-    addressPlaceholder: "Hae osoite...",
-    importGpx: "Tuo GPX",
-    mergeRoutes: "Yhdistä urat",
-    downloadGpx: "Lataa GPX",
-    clearAll: "Tyhjennä kaikki",
-    contactTitle: "Ota yhteyttä",
-    readOnlyBanner: "Vain katselutila käytössä",
-    popupWaypoint: "Reittipiste",
-    popupDeletePoint: "Poista piste",
-    popupStreetView: "Street View",
-    confirmDeleteTitle: "Poistetaanko piste?",
-    confirmDeleteBody: "Tätä toimintoa ei voi perua. Reitti lasketaan uudelleen.",
-    confirmYes: "Kyllä",
-    confirmNo: "Peruuta",
-    routeNameModalTitle: "Anna reitin nimi",
-    routeNamePlaceholder: "Esim. Lauantain lenkki",
-    save: "Tallenna",
-    cancel: "Peruuta",
-    totalDistance: "Kokonaispituus",
-    routeListTitle: "Reitit",
-    routeLabel: "Reitti",
-    noRoutes: "Ei vielä reittejä. Klikkaa karttaa tai tuo GPX-tiedosto.",
-    kmUnit: "km",
-    gpsLocating: "Paikannetaan sijaintia...",
-    hamburgerAria: "Avaa valikko",
-    closeAria: "Sulje",
-    deleteRouteAria: "Poista reitti",
-    pointCount: "{count} pistettä",
+    appTitle: 'Reittisuunnittelu', sidebarTitle: 'Reitin suunnittelu', addressLabel: 'Etsi osoite tai paikka', addressPlaceholder: 'Kirjoita osoite…', search: 'Hae', importGpx: 'Tuo GPX-tiedostoja', mergeRoutes: 'Yhdistä urat', downloadGpx: 'Lataa GPX', clearAll: 'Tyhjennä kaikki', distance: 'Kokonaispituus', contactTitle: 'Ota yhteyttä', popupWaypoint: 'Reittipiste', popupDeletePoint: 'Poista piste', popupStreetView: 'Street View', readonly: 'Vain katselutila käytössä', widgetTitle: 'Reitin tiedot', widgetHelp: 'Lisää reittipisteitä karttaa napauttamalla. Vedä pistettä muokataksesi reittiä.', detailPoints: '{count} reittipistettä', detailDistance: '{distance} km', confirmTitle: 'Vahvista poisto', confirmDelete: 'Poistetaanko piste?', cancel: 'Peruuta', delete: 'Poista', saveTitle: 'Tallenna reitti', routeName: 'Reitin nimi', save: 'Tallenna GPX', unnamed: 'Nimetön reitti', route: 'Reitti', noRoutes: 'Ei reittejä vielä', mergeNeedTwo: 'Yhdistämiseen tarvitaan vähintään kaksi uraa.', clearConfirm: 'Tyhjennetäänkö kaikki reitit?', routeDeleted: 'Reitti poistettu', networkError: 'Verkkoyhteyttä ei saatu.', noAddress: 'Osoitetta ei löytynyt.', addressError: 'Osoitehakua ei voitu tehdä.', routeError: 'Reitityspyyntö epäonnistui.', importError: 'GPX-tiedostoa ei voitu lukea.', mergeError: 'Urien yhdistäminen epäonnistui.', saveError: 'Reitillä ei ole tallennettavaa geometriaa.', useMap: 'Käytä sijaintia', deleteRoute: 'Poista reitti', nameRequired: 'Anna reitille nimi', start: 'Alku', end: 'Loppu', mapLabel: 'Kartta', searchAria: 'Hae osoitetta', menuAria: 'Avaa valikko', closeMenu: 'Sulje valikko'
   },
   en: {
-    appTitle: "Route planner",
-    sidebarTitle: "Plan a route",
-    addressPlaceholder: "Search address...",
-    importGpx: "Import GPX",
-    mergeRoutes: "Merge routes",
-    downloadGpx: "Download GPX",
-    clearAll: "Clear all",
-    contactTitle: "Contact",
-    readOnlyBanner: "Read-only mode active",
-    popupWaypoint: "Waypoint",
-    popupDeletePoint: "Delete point",
-    popupStreetView: "Street View",
-    confirmDeleteTitle: "Delete this point?",
-    confirmDeleteBody: "This cannot be undone. The route will be recalculated.",
-    confirmYes: "Yes",
-    confirmNo: "Cancel",
-    routeNameModalTitle: "Name your route",
-    routeNamePlaceholder: "E.g. Saturday ride",
-    save: "Save",
-    cancel: "Cancel",
-    totalDistance: "Total distance",
-    routeListTitle: "Routes",
-    routeLabel: "Route",
-    noRoutes: "No routes yet. Click the map or import a GPX file.",
-    kmUnit: "km",
-    gpsLocating: "Locating you...",
-    hamburgerAria: "Open menu",
-    closeAria: "Close",
-    deleteRouteAria: "Delete route",
-    pointCount: "{count} points",
-  },
+    appTitle: 'Route planner', sidebarTitle: 'Plan a route', addressLabel: 'Find an address or place', addressPlaceholder: 'Enter an address…', search: 'Search', importGpx: 'Import GPX files', mergeRoutes: 'Merge routes', downloadGpx: 'Download GPX', clearAll: 'Clear all', distance: 'Total distance', contactTitle: 'Contact', popupWaypoint: 'Waypoint', popupDeletePoint: 'Delete point', popupStreetView: 'Street View', readonly: 'View-only mode is active', widgetTitle: 'Route details', widgetHelp: 'Click the map to add route points. Drag a point to edit the route.', detailPoints: '{count} route points', detailDistance: '{distance} km', confirmTitle: 'Confirm deletion', confirmDelete: 'Delete this point?', cancel: 'Cancel', delete: 'Delete', saveTitle: 'Save route', routeName: 'Route name', save: 'Save GPX', unnamed: 'Unnamed route', route: 'Route', noRoutes: 'No routes yet', mergeNeedTwo: 'Add at least two routes to merge them.', clearConfirm: 'Clear all routes?', routeDeleted: 'Route deleted', networkError: 'Could not reach the service.', noAddress: 'No address found.', addressError: 'Address search failed.', routeError: 'Route request failed.', importError: 'Could not read the GPX file.', mergeError: 'Could not merge routes.', saveError: 'There is no route geometry to save.', useMap: 'Use location', deleteRoute: 'Delete route', nameRequired: 'Enter a route name', start: 'Start', end: 'End', mapLabel: 'Map', searchAria: 'Search address', menuAria: 'Open menu', closeMenu: 'Close menu'
+  }
 };
-
-/**
- * Tunnistaa selaimen kielen ja palauttaa 'fi' tai 'en' (fallback).
- * @returns {'fi'|'en'}
- */
-function detectLanguage() {
-  try {
-    const lang = (navigator.language || navigator.userLanguage || "en").toLowerCase();
-    if (lang.startsWith("fi")) return "fi";
-    return "en";
-  } catch (e) {
-    return "en";
+export const activeLanguage = (navigator.language || 'en').toLowerCase().split('-')[0] === 'fi' ? 'fi' : 'en';
+export const language = activeLanguage;
+export function t(key, variables = {}) {
+  const fallback = typeof variables === 'string' ? variables : key;
+  const values = dictionaries[activeLanguage];
+  let result = values[key] ?? dictionaries.en[key] ?? fallback;
+  if (variables && typeof variables === 'object') {
+    for (const [name, value] of Object.entries(variables)) result = result.replaceAll('{' + name + '}', String(value));
   }
-}
-
-// Aktiivinen kieli - moduulin sisäinen tila, ei window-globaali.
-let activeLang = detectLanguage();
-
-/**
- * Palauttaa aktiivisen kielen koodin.
- * @returns {'fi'|'en'}
- */
-export function getActiveLanguage() {
-  return activeLang;
-}
-
-/**
- * Asettaa aktiivisen kielen manuaalisesti (esim. testausta tai valintaa varten).
- * @param {'fi'|'en'} lang
- */
-export function setActiveLanguage(lang) {
-  if (dictionaries[lang]) {
-    activeLang = lang;
-  }
-}
-
-/**
- * Käännösfunktio.
- * @param {string} key - sanakirja-avain
- * @param {string|Object} [fallbackOrVars] - joko fallback-merkkijono tai muuttujaobjekti
- * @param {Object} [vars] - muuttujat interpolointiin (jos fallback annettu erikseen)
- * @returns {string}
- */
-export function t(key, fallbackOrVars, vars) {
-  const dict = dictionaries[activeLang] || dictionaries.en;
-  let fallback;
-  let variables;
-
-  if (typeof fallbackOrVars === "string") {
-    fallback = fallbackOrVars;
-    variables = vars;
-  } else {
-    fallback = undefined;
-    variables = fallbackOrVars;
-  }
-
-  let str = dict[key];
-  if (str === undefined) {
-    str = fallback !== undefined ? fallback : (dictionaries.en[key] !== undefined ? dictionaries.en[key] : key);
-  }
-
-  if (variables) {
-    Object.keys(variables).forEach((k) => {
-      const re = new RegExp("\\{" + k + "\\}", "g");
-      str = str.replace(re, String(variables[k]));
-    });
-  }
-
-  return str;
+  return result;
 }
