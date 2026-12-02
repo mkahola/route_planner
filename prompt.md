@@ -1,6 +1,6 @@
 # Generointiprompti: Reittisuunnittelu-SPA
 
-Toimi senior-tason full stack- ja verkkokehittäjänä. Toteuta tuotantokäyttöön sopiva, responsiivinen yhden sivun reittisuunnittelusovellus HTML5:llä, CSS3:lla ja Vanilla JavaScriptillä. Käytä Leaflet-karttakirjastoa ja OpenRouteServiceä (ORS) taustalla olevan Cloudflare Worker -välityspalvelun kautta. Älä käytä sovelluskehyksiä tai CSS-kehyksiä.
+Toimi senior-tason full stack- ja verkkokehittäjänä. Toteuta tuotantokäyttöön sopiva, responsiivinen yhden sivun reittisuunnittelusovellus HTML5:llä, CSS3:lla ja Vanilla JavaScriptillä. Käytä Leaflet-karttakirjastoa ja OpenRouteServiceä (ORS) taustalla olevan Cloudflare Worker -välityspalvelun kautta. Julkaise staattinen käyttöliittymä GitHub Pagesissa mukautetulla verkkotunnuksella `route.planroute.fi`. Älä käytä sovelluskehyksiä tai CSS-kehyksiä.
 
 ## Toimitus ja projektirakenne
 
@@ -15,6 +15,10 @@ Luo kaikki seuraavat tiedostot kokonaisina ja keskenään toimivina:
 - `js/gpx.js` – useiden GPX-tiedostojen lukeminen ja GPX-viennin muodostaminen.
 - `js/i18n.js` – suomi- ja englanti-sanakirjat sekä käännösfunktio.
 - `setup.sh` – Linux-käyttöjärjestelmässä sovelluksen paikallisesti käynnistävä skripti.
+- `.github/workflows/pages.yml` – GitHub Actions -julkaisu Pagesiin `main`-haaran muutoksista.
+- `CNAME` – mukautettu verkkotunnus `route.planroute.fi`.
+- `README.md` – GitHub Pagesin, DNS:n, Worker-yhteyden ja paikallisen käynnistyksen ohjeet.
+- `.gitignore` – paikallisten väliaikaistiedostojen poissulku.
 
 Jos työskentelet olemassa olevassa koodikannassa, tarkista ensin sen rakenne ja säilytä käyttäjän muutokset. Älä luo päällekkäisiä funktioita tai tapahtumakuuntelijoita. Tulosta vastauksessa kaikkien luotujen tai muutettujen tiedostojen koko sisältö omissa koodilohkoissaan ja merkitse jokaisen lohkon yläpuolelle tiedostopolku. Älä käytä paikkamerkkejä tai jätä toteutusta kesken.
 
@@ -26,6 +30,16 @@ Jos työskentelet olemassa olevassa koodikannassa, tarkista ensin sen rakenne ja
 - Käytä DOM-tekstiin `textContent`-ominaisuutta. Rakenna dynaamiset popupit DOM-elementeillä; älä lisää käyttäjän tai GPX:n sisältöä HTML-merkkijonoina.
 - Peruuta vanhentuvat osoite- ja reitityspyynnöt `AbortController`-oliolla. Estä vanhan vastauksen ylikirjoitus uusimman muokkauksen jälkeen.
 - Käytä `setup.sh`-tiedostossa projektin omaa hakemistoa työhakemistona ja tarjoa ES-moduuleille sopiva paikallinen HTTP-palvelin.
+- Älä lisää ORS-avainta sovelluksen lähdekoodiin, GitHub Actions -rakennuksessa julkaistaviin tiedostoihin tai `VITE_`/muihin selainpuolen muuttujiin. Avain kuuluu vain Workerin salaisuuksiin.
+
+## GitHub Pages -julkaisu ja välimuisti
+
+- GitHub Pages on staattinen hostaus; älä yritä suorittaa sillä backend-koodia. Selaimen reitityspyynnöt kulkevat olemassa olevan Workerin kautta.
+- Tee Actions-työnkulku, joka julkaisee `main`-haaran pushista ja manuaalisesta käynnistyksestä. Rakenna `dist/` kopioimalla sinne `index.html`, `css/`, `js/` ja `CNAME`, ja julkaise se virallisilla GitHub Pages -actioneilla.
+- Lisää julkaisuun commit-kohtainen cache-busting-versio (`GITHUB_SHA`) CSS- ja JavaScript-URL-osoitteisiin. Lisää sama kyselyparametri jokaisen ES-moduulin sisäisiin suhteellisiin `import`-polkuihin, ei pelkästään `index.html`-tiedoston `app.js`-osoitteeseen. Näin selaimen tai CDN:n useiden tuntien välimuisti ei tarjoa vanhaa aloitusmoduulia tai sen riippuvuuksia uuden julkaisun jälkeen.
+- Älä ota käyttöön Service Workeria tai pysyvää offline-välimuistia, ellei sitä erikseen tarvita ja sen päivitysstrategiaa ole toteutettu oikein.
+- Dokumentoi `README.md`:ssä, että repositorion Pages-lähteeksi valitaan GitHub Actions, mukautetuksi verkkotunnukseksi asetetaan `route.planroute.fi` ja DNS:ään tarvitaan `route`-CNAME, joka osoittaa osoitteeseen `mkahola.github.io`. Muistuta, että `CNAME`-tiedoston lisäksi domain on määritettävä Pages-asetuksissa.
+- Jos Android Chromessa sivu toimii incognito-tilassa mutta ei normaalissa välilehdessä, käsittele tätä merkkinä vanhasta cache/site storage -sisällöstä, älä heti ORS- tai DNS-virheenä. Anna ohje tyhjentää vain kyseisen sivuston tiedot ja varmista, että julkaisuversio vaihtuu kaikissa moduulipoluissa.
 
 ## Kartta, reititys ja taustapalvelu
 
@@ -78,4 +92,5 @@ Jos työskentelet olemassa olevassa koodikannassa, tarkista ensin sen rakenne ja
 
 - Tarkista tiedostojen väliset import/export-nimet, DOM-elementtien ID:t ja tapahtumien elinkaari. Varmista, että `bindDynamicMarkerEvents()` on määritelty vain kerran.
 - Varmista erityisesti yhdistämisen geometrian muodostus: yhdistetty viiva kulkee ensimmäisen lähdejäljen läpi, sitten ORS:llä lasketun eri urien välisen yhdistimen läpi ja seuraavan lähdejäljen läpi. Yhdistetty viiva ei saa koskaan sisältää automaattista sulkevaa segmenttiä viimeisestä pisteestä ensimmäiseen.
-- Älä tyydy pelkkään tiedostojen tulostamiseen, jos käytettävissä on koodikanta. Tee muutokset tiedostoihin, tarkista JavaScriptin syntaksi ja kerro lyhyesti tehdyt muutokset sekä tarkistukset. Älä väitä selaintestausta tehdyksi, ellei sitä ole oikeasti tehty.
+- Tarkista, että Pages-artefaktissa HTML:n stylesheet- ja script-URL:t sekä kaikki sisäiset moduulituonnit saavat saman `GITHUB_SHA`-version. Varmista mobiilikäyttö vähintään Chromiumin mobiilinäkymässä, jos oikeaa Android-laitetta ei ole saatavilla, ja kerro testin emulointirajaus täsmällisesti.
+- Älä tyydy pelkkään tiedostojen tulostamiseen, jos käytettävissä on koodikanta. Tee muutokset tiedostoihin, tarkista JavaScriptin syntaksi, Pages-artifaktin polut ja versionoidut moduulituonnit. Kerro lyhyesti tehdyt muutokset sekä tarkistukset. Älä väitä laitetestausta tehdyksi, ellei testiä ole oikealla laitteella oikeasti tehty.
