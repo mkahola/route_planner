@@ -98,35 +98,63 @@ async function mergeRoutes() {
   if (state.readOnly || state.routes.length < 2) return;
   const remaining = state.routes.map(route => ({ route, path: (route.geometry?.length ? route.geometry : route.points).slice(), handles: route.points.slice() })).filter(item => item.path.length);
   const merged = { id: uid(), name: t('route') + ' ' + (remaining.length + 1), points: [], geometry: [], color: '#1479e8', imported: true };
+  const endpoint = (item, end) => item.handles[end === 'start' ? 0 : item.handles.length - 1] || item.path[end === 'start' ? 0 : item.path.length - 1];
+  async function appendItem(item, reverse) {
+    const handles = reverse ? item.handles.slice().reverse() : item.handles.slice();
+    const path = reverse ? item.path.slice().reverse() : item.path.slice();
+    if (handles.length && path.length) {
+      // Anchor source geometry to the endpoint waypoints used by the connector.
+      path[0] = handles[0];
+      path[path.length - 1] = handles[handles.length - 1];
+    }
+    if (merged.geometry.length) {
+      const from = merged.points[merged.points.length - 1] || merged.geometry[merged.geometry.length - 1];
+      merged.geometry[merged.geometry.length - 1] = from;
+      const connector = await routeBetween([from, path[0]]);
+      merged.geometry.push(...connector.coordinates.map(([lng, lat]) => [lat, lng]).slice(1));
+      // The connector ends at path[0]; append the rest of this source track once.
+      merged.geometry.push(...path.slice(1));
+    } else {
+      // Seed geometry is added once; never append its reverse end-to-start.
+      merged.geometry.push(...path);
+    }
+    merged.points.push(...handles);
+  }
   try {
+    if (remaining.length >= 2) {
+      // Find the closest of all four endpoint pairings before choosing a direction
+      // for either track. This allows the imported trail's start to win over its end.
+      let best = { distance: Infinity, firstIndex: 0, secondIndex: 1, firstEnd: 'start', secondEnd: 'start' };
+      for (let i = 0; i < remaining.length; i++) {
+        for (let j = i + 1; j < remaining.length; j++) {
+          for (const firstEnd of ['start', 'end']) {
+            for (const secondEnd of ['start', 'end']) {
+              const distance = geometryLength([endpoint(remaining[i], firstEnd), endpoint(remaining[j], secondEnd)]);
+              if (distance < best.distance) best = { distance, firstIndex: i, secondIndex: j, firstEnd, secondEnd };
+            }
+          }
+        }
+      }
+      const firstItem = remaining[best.firstIndex];
+      const secondItem = remaining[best.secondIndex];
+      const higherIndex = Math.max(best.firstIndex, best.secondIndex);
+      const lowerIndex = Math.min(best.firstIndex, best.secondIndex);
+      remaining.splice(higherIndex, 1); remaining.splice(lowerIndex, 1);
+      await appendItem(firstItem, best.firstEnd === 'start');
+      await appendItem(secondItem, best.secondEnd === 'end');
+    }
+
     while (remaining.length) {
-      let selectedIndex = 0;
-      let reverse = false;
-      if (merged.geometry.length) {
-        const from = merged.geometry[merged.geometry.length - 1];
-        let closestDistance = Infinity;
-        remaining.forEach((item, index) => {
-          const firstDistance = geometryLength([from, item.path[0]]);
-          const lastDistance = geometryLength([from, item.path[item.path.length - 1]]);
-          if (firstDistance < closestDistance) { closestDistance = firstDistance; selectedIndex = index; reverse = false; }
-          if (lastDistance < closestDistance) { closestDistance = lastDistance; selectedIndex = index; reverse = true; }
-        });
-      }
+      const from = merged.points[merged.points.length - 1] || merged.geometry[merged.geometry.length - 1];
+      let selectedIndex = 0; let reverse = false; let closestDistance = Infinity;
+      remaining.forEach((item, index) => {
+        const firstDistance = geometryLength([from, endpoint(item, 'start')]);
+        const lastDistance = geometryLength([from, endpoint(item, 'end')]);
+        if (firstDistance < closestDistance) { closestDistance = firstDistance; selectedIndex = index; reverse = false; }
+        if (lastDistance < closestDistance) { closestDistance = lastDistance; selectedIndex = index; reverse = true; }
+      });
       const [item] = remaining.splice(selectedIndex, 1);
-      const path = reverse ? item.path.slice().reverse() : item.path;
-      const handles = reverse ? item.handles.slice().reverse() : item.handles;
-      if (merged.geometry.length) {
-        // Route only the gap to the nearest end of this track; keep its GPX geometry intact.
-        const connector = await routeBetween([merged.geometry[merged.geometry.length - 1], path[0]]);
-        merged.geometry.push(...connector.coordinates.map(([lng, lat]) => [lat, lng]).slice(1));
-        // The connector reaches this track's first point, so continue at its next vertex.
-        merged.geometry.push(...path.slice(1));
-      } else {
-        // The first track is already complete; do not append it a second time
-        // (which would draw an artificial line from its end back to its start).
-        merged.geometry.push(...path);
-      }
-      merged.points.push(...handles);
+      await appendItem(item, reverse);
     }
     merged.distance = geometryLength(merged.geometry);
     state.routes = [merged]; state.activeRouteId = null; render();
