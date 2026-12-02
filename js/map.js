@@ -36,8 +36,14 @@ export function createMap(onMapClick, onDeletePoint) {
     markerLayer.clearLayers();
     const bounds = map.getBounds().pad(.15); const candidates = markerRecords.filter(record => bounds.contains(record.point)); const max = visibleLimit(map.getZoom());
     const stride = Math.max(1, Math.ceil(candidates.length / max)); const chosen = candidates.filter((_, i) => i % stride === 0);
-    // Keep an edit handle just beyond each route's visible segment.
-    for (const record of markerRecords) if (!bounds.contains(record.point)) { const route = record.route; const first = route.points[0] === record.point; const last = route.points[route.points.length - 1] === record.point; if ((first || last) && chosen.length < max + 2) chosen.push(record); }
+    // Endpoints are always visible, even outside the viewport or between
+    // sampled markers. Use route/index identity so a one-point route is added once.
+    const chosenKeys = new Set(chosen.map(record => record.route.id + ':' + record.index));
+    for (const record of markerRecords) {
+      const isEndpoint = record.index === 0 || record.index === record.route.points.length - 1;
+      const key = record.route.id + ':' + record.index;
+      if (isEndpoint && !chosenKeys.has(key)) { chosen.push(record); chosenKeys.add(key); }
+    }
     for (const record of chosen) {
       const marker = L.marker(record.point, { draggable: true, icon: L.divIcon({ className: 'waypoint-marker-wrap', html: '<div class="waypoint-marker' + (record.route.imported ? ' gpx-marker' : '') + '"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }) }).addTo(markerLayer);
       bindDynamicMarkerEvents(marker, record);
