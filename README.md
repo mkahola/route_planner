@@ -26,6 +26,8 @@ The OpenRouteService API key is not included in this repository. The frontend ca
 
 The first workflow run can be started from **Actions → Deploy to GitHub Pages → Run workflow**. Subsequent pushes to `main` deploy automatically.
 
+Each Pages deployment adds its Git commit ID to the CSS and JavaScript module URLs. This cache-busts browser-held files after an update, including nested ES-module imports.
+
 ## Local preview
 
 Run:
