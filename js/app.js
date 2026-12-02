@@ -48,10 +48,15 @@ async function updateRoute(route) {
   if (route.points.length < 2) { route.geometry = route.points.slice(); route.distance = 0; render(); return; }
   const controller = new AbortController(); route.controller?.abort(); route.controller = controller;
   try { const result = await routeBetween(route.points, controller.signal); if (route.controller !== controller) return; route.geometry = result.coordinates.map(([lng, lat]) => [lat, lng]); route.distance = result.distance || geometryLength(route.geometry); }
-  catch { route.geometry = route.points.slice(); route.distance = geometryLength(route.geometry); }
+  catch (error) {
+    if (error.name === 'AbortError' || route.controller !== controller) return;
+    // Keep the last valid route geometry instead of disguising an API failure
+    // as a straight line between the edit handles.
+    notify(t('routeError') + ' ' + error.message);
+  }
   render();
 }
-function addPointToRoute(route, point) { route.points.push(point); route.geometry = route.points.slice(); render(); updateRoute(route); }
+function addPointToRoute(route, point) { route.points.push(point); render(); updateRoute(route); }
 function requestDeletePoint(routeId, index) {
   const route = state.routes.find(item => item.id === routeId); if (!route || state.readOnly) return;
   $('confirm-dialog').showModal(); $('confirm-dialog').dataset.action = 'point'; $('confirm-dialog').dataset.routeId = routeId; $('confirm-dialog').dataset.index = String(index);
@@ -125,7 +130,7 @@ async function mergeRoutes() {
     }
     merged.distance = geometryLength(merged.geometry);
     state.routes = [merged]; state.activeRouteId = null; render();
-  } catch { notify(t('mergeError')); }
+  } catch (error) { notify(t('mergeError') + ' ' + error.message); }
 }
 function downloadRoutes(name) { if (!state.routes.length) return; const blob = new Blob([makeGpx(state.routes, name)], { type: 'application/gpx+xml;charset=utf-8' }); const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = name.trim().replace(/[^\p{L}\p{N}_ -]/gu, '').replace(/\s+/g, '-') + '.gpx'; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
 function openSaveDialog() { if (!state.routes.some(route => route.geometry?.length || route.points.length)) return notify(t('saveError')); $('route-name').value = ''; $('save-dialog').showModal(); $('route-name').focus(); }

@@ -7,11 +7,32 @@ export async function geocodeAddress(query, signal) {
 }
 export async function routeBetween(points, signal) {
   if (points.length < 2) return { coordinates: points.map(p => [p[1], p[0]]), distance: 0 };
-  const response = await fetch(WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, application/geo+json' }, body: JSON.stringify({ coordinates: points.map(p => [p[1], p[0]]) }), signal });
-  if (!response.ok) throw new Error('route');
-  const data = await response.json();
+  // worker.js forwards this ORS Directions v2 payload to the fixed
+  // /directions/driving-car/geojson endpoint. ORS expects [longitude, latitude].
+  const body = { coordinates: points.map(point => [point[1], point[0]]) };
+  const response = await fetch(WORKER_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      Accept: 'application/json, application/geo+json, application/gpx+xml, img/png; charset=utf-8'
+    },
+    body: JSON.stringify(body),
+    signal
+  });
+  const responseText = await response.text();
+  let data;
+  try { data = JSON.parse(responseText); }
+  catch { throw new Error('HTTP ' + response.status + ': ' + (responseText || response.statusText || 'Invalid JSON response')); }
+  if (!response.ok) {
+    const detail = data.error?.message || data.error || data.detail || data.message || response.statusText;
+    throw new Error('HTTP ' + response.status + ': ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)));
+  }
+  if (data.error) {
+    const detail = data.error.message || data.error;
+    throw new Error(typeof detail === 'string' ? detail : JSON.stringify(detail));
+  }
   const feature = data.features?.[0] || data;
   const coordinates = feature.geometry?.coordinates || feature.coordinates;
-  if (!Array.isArray(coordinates)) throw new Error('route');
+  if (!Array.isArray(coordinates) || coordinates.length < 2) throw new Error('Worker returned no route geometry.');
   return { coordinates, distance: feature.properties?.summary?.distance ?? data.routes?.[0]?.summary?.distance ?? 0 };
 }
