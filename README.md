@@ -1,23 +1,41 @@
-# Route Planner (Reittisuunnittelija)
+# Route planner
 
-Tämä on Python (Flask) ja JavaScript (Leaflet.js) pohjainen reittisuunnittelija, joka laskee pysäkkien väliset etäisyydet ja optimoi reitin järjestyksen.
+Static Vanilla JavaScript and Leaflet route planner. GitHub Actions publishes the site to GitHub Pages whenever `main` is updated.
 
-## Asennus ja suoritus
+## Included
 
-1. Luonto ja aktivoi virtuaaliympäristö:
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate
-   ```
+- `index.html`, `css/`, `js/` – browser application
+- `CNAME` – custom domain `route.planroute.fi`
+- `.github/workflows/pages.yml` – GitHub Pages deployment
+- `setup.sh` – local preview server
 
-2. Asenna riippuvuudet:
-   ```bash
-   pip install -r requirements.txt
-   ```
+The OpenRouteService API key is not included in this repository. The frontend calls the existing Cloudflare Worker at `https://ors-proxy.mika-kahola.workers.dev/`, which stores the key as a Worker secret.
 
-3. Käynnistä sovellus:
-   ```bash
-   python3 src/app.py
-   ```
+## Publish to GitHub Pages
 
-4. Avaa selaimessa: `http://localhost:5000`
+1. Copy the complete package into the root of the `mkahola/route_planner` repository and push it to the `main` branch.
+2. In GitHub, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. The workflow deploys the static files from `main`.
+3. Keep `route.planroute.fi` as the custom domain in **Settings → Pages**. The repository includes a `CNAME` file, but GitHub requires the custom domain to be configured in repository settings as well when using a custom Actions workflow.
+4. In the DNS provider for `planroute.fi`, create a `CNAME` record:
+
+   | Type | Name | Target |
+   | --- | --- | --- |
+   | CNAME | `route` | `mkahola.github.io` |
+
+5. Wait for DNS to propagate. In **Settings → Pages**, enable **Enforce HTTPS** once GitHub makes it available.
+
+The first workflow run can be started from **Actions → Deploy to GitHub Pages → Run workflow**. Subsequent pushes to `main` deploy automatically.
+
+## Local preview
+
+Run:
+
+```bash
+./setup.sh
+```
+
+Then open `http://localhost:8080`. ES modules require HTTP; opening `index.html` directly as a `file://` URL will not work.
+
+## Cloudflare Worker
+
+The Worker must answer `GET`, `POST`, and CORS `OPTIONS` requests. Its `ORS_API_KEY` must be configured as a Worker secret. The browser sends ORS Directions GeoJSON requests with `[longitude, latitude]` coordinates to the Worker root. The Worker forwards them to the `driving-car` Directions endpoint and returns the GeoJSON result. Never commit the API key to this repository.
