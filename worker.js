@@ -17,9 +17,12 @@ export default {
       });
     }
 
-    // Sallitaan GET-testaus osoiteriviltä
-    if (request.method.toUpperCase() === "GET") {
-      const apiKey = env?.ORS_API_KEY || (typeof ORS_API_KEY !== 'undefined' ? ORS_API_KEY : null);
+    const method = request.method.toUpperCase();
+    const url = new URL(request.url);
+    const apiKey = env?.ORS_API_KEY || (typeof ORS_API_KEY !== 'undefined' ? ORS_API_KEY : null);
+
+    // Keep the browser-friendly health check at the Worker root.
+    if (method === "GET" && url.pathname === "/") {
       if (!apiKey) {
         return new Response("❌ Avaimesi puuttuu vielä Workerin Settings -> Variables -osiosta!", {
           status: 500,
@@ -32,8 +35,36 @@ export default {
       });
     }
 
+    // Proxy ORS place search and autocomplete requests.
+    if (method === "GET" && ["/geocode/autocomplete", "/geocode/search"].includes(url.pathname)) {
+      if (!apiKey) {
+        return new Response(JSON.stringify({ error: "API-avain puuttuu palvelimelta." }), {
+          status: 500,
+          headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders }
+        });
+      }
+      try {
+        const upstreamUrl = new URL("https://api.openrouteservice.org" + url.pathname);
+        url.searchParams.forEach((value, key) => upstreamUrl.searchParams.append(key, value));
+        const orsResponse = await fetch(upstreamUrl, {
+          method: "GET",
+          headers: { "Authorization": apiKey, "Accept": "application/json" }
+        });
+        const body = await orsResponse.text();
+        return new Response(body, {
+          status: orsResponse.status,
+          headers: { "Content-Type": orsResponse.headers.get("Content-Type") || "application/json; charset=utf-8", ...corsHeaders }
+        });
+      } catch (error) {
+        return new Response(JSON.stringify({ error: "Workerin sisäinen virhe: " + error.message }), {
+          status: 502,
+          headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders }
+        });
+      }
+    }
+
     // Käsitellään kartalta tuleva POST-reittipyyntö
-    if (request.method.toUpperCase() === "POST") {
+    if (method === "POST") {
       try {
         const apiKey = env?.ORS_API_KEY || (typeof ORS_API_KEY !== 'undefined' ? ORS_API_KEY : null);
         if (!apiKey) {
