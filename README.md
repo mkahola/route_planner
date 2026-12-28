@@ -40,4 +40,4 @@ Then open `http://localhost:8080`. ES modules require HTTP; opening `index.html`
 
 ## Cloudflare Worker
 
-The Worker must answer `GET`, `POST`, and CORS `OPTIONS` requests. Its `ORS_API_KEY` must be configured as a Worker secret. The browser sends ORS Directions GeoJSON requests with `[longitude, latitude]` coordinates to the Worker root. The Worker forwards them to the `driving-car` Directions endpoint and returns the GeoJSON result. Never commit the API key to this repository.
+The Worker must allow the deployed site origin in `ALLOWED_ORIGINS` and answer CORS `OPTIONS` requests. The frontend uses an `OPTIONS` request to check that the proxy accepts the origin. Its `ORS_API_KEY` must be configured as a Worker secret. The browser sends ORS Directions GeoJSON requests with `[longitude, latitude]` coordinates to `/v2/directions/driving-car/geojson`. The Worker forwards them to the `driving-car` Directions endpoint and returns the GeoJSON result. Never commit the API key to this repository.

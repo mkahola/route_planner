@@ -1,5 +1,19 @@
 export const WORKER_URL = 'https://ors-proxy.mika-kahola.workers.dev/';
-export async function checkBackend() { try { const response = await fetch(WORKER_URL, { method: 'GET', signal: AbortSignal.timeout(7000) }); return response.ok; } catch { return false; } }
+const DIRECTIONS_URL = new URL('/v2/directions/driving-car/geojson', WORKER_URL);
+
+export async function checkBackend() {
+  try {
+    // The proxy answers OPTIONS with 204 for allowed origins. GET / is not a
+    // health endpoint and correctly returns 404 from the current Worker.
+    const response = await fetch(WORKER_URL, {
+      method: 'OPTIONS',
+      signal: AbortSignal.timeout(7000)
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
 export async function geocodeAddress(query, signal) {
   const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=' + encodeURIComponent(query);
   const response = await fetch(url, { signal, headers: { Accept: 'application/json' } });
@@ -7,10 +21,10 @@ export async function geocodeAddress(query, signal) {
 }
 export async function routeBetween(points, signal) {
   if (points.length < 2) return { coordinates: points.map(p => [p[1], p[0]]), distance: 0 };
-  // worker.js forwards this ORS Directions v2 payload to the fixed
-  // /directions/driving-car/geojson endpoint. ORS expects [longitude, latitude].
+  // The ors-proxy Worker accepts this Directions v2 payload at
+  // /v2/directions/driving-car/geojson. ORS expects [longitude, latitude].
   const body = { coordinates: points.map(point => [point[1], point[0]]) };
-  const response = await fetch(WORKER_URL, {
+  const response = await fetch(DIRECTIONS_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
