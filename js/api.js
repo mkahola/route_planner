@@ -1,5 +1,6 @@
 export const WORKER_URL = 'https://ors-proxy.mika-kahola.workers.dev/';
 const DIRECTIONS_URL = new URL('/v2/directions/driving-car/geojson', WORKER_URL);
+const HIGHLIGHT_ROADS_URL = new URL('/highlight-roads', WORKER_URL);
 
 export async function checkBackend() {
   try {
@@ -18,6 +19,16 @@ export async function geocodeAddress(query, signal) {
   const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=' + encodeURIComponent(query);
   const response = await fetch(url, { signal, headers: { Accept: 'application/json' } });
   if (!response.ok) throw new Error('geocode'); return response.json();
+}
+export async function highlightedRoads(bounds, signal) {
+  const bbox = [bounds.getSouth(), bounds.getWest(), bounds.getNorth(), bounds.getEast()]
+    .map(value => value.toFixed(5))
+    .join(',');
+  const url = new URL(HIGHLIGHT_ROADS_URL);
+  url.searchParams.set('bbox', bbox);
+  const response = await fetch(url, { signal, headers: { Accept: 'application/geo+json, application/json' } });
+  if (!response.ok) throw new Error('roads');
+  return response.json();
 }
 export async function routeBetween(points, signal) {
   if (points.length < 2) return { coordinates: points.map(p => [p[1], p[0]]), distance: 0 };
