@@ -5,7 +5,7 @@ import { WORKER_URL, highlightedRoads } from './api.js';
 export function createMap(onMapClick, onDeletePoint) {
   const map = L.map('map', { zoomControl: false, preferCanvas: true }).setView([60.1699, 24.9384], 12);
   const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
-  const maastokarttaLayer = L.tileLayer(`${WORKER_URL}tiles/{z}/{x}/{y}.png`, { maxZoom: 16, attribution: 'Kartat &copy; <a href="https://www.maanmittauslaitos.fi/">Maanmittauslaitos</a>' });
+  const maastokarttaLayer = L.tileLayer(`${WORKER_URL}tiles/{z}/{x}/{y}.png`, { maxZoom: 16, crossOrigin: true, attribution: 'Kartat &copy; <a href="https://www.maanmittauslaitos.fi/">Maanmittauslaitos</a>' });
   L.control.layers({ 'OpenStreetMap': osmLayer, 'Maastokartta': maastokarttaLayer }, {}, { collapsed: true }).addTo(map);
   L.control.zoom({ position: 'topright' }).addTo(map);
   const attribution = L.control.attribution({ prefix: false }).addTo(map);
